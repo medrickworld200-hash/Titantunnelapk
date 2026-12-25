@@ -1,0 +1,38 @@
+name: Build APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extraire le zip
+        run: |
+          zip=$(ls TitanTunnel*.zip | sort -V | tail -n 1)
+          echo "Zip utilisé : $zip"
+          unzip -q -o "$zip" -d extrait
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compiler
+        working-directory: extrait/TitanTunnel
+        run: |
+          set -o pipefail
+          gradle assembleDebug 2>&1 | tee build.log
+
+      - name: Afficher l'erreur
+        if: failure()
+        run: grep -A30 "What went wrong" extrait/TitanTunnel/build.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TitanTunnel-debug
+          path: extrait/TitanTunnel/app/build/outputs/apk/debug/*.apk
