@@ -1,1 +1,17 @@
 
+{
+"name": "Titan Tunnel APK",
+"on": ["push", "workflow_dispatch"],
+"permissions": {"contents": "write"},
+"jobs": {"build": {"runs-on": "ubuntu-latest", "steps": [
+{"uses": "actions/checkout@v4"},
+{"name": "Ouvrir le projet", "run": "unzip -o TitanTunnel.zip"},
+{"uses": "actions/setup-java@v4", "with": {"distribution": "temurin", "java-version": "17"}},
+{"uses": "gradle/actions/setup-gradle@v4", "with": {"gradle-version": "8.9"}},
+{"name": "Dossier du moteur", "run": "mkdir -p TitanTunnel/app/libs"},
+{"name": "Telecharger le moteur Xray", "run": "curl -fL --retry 3 -o TitanTunnel/app/libs/libv2ray.aar https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.11.9/libv2ray.aar"},
+{"name": "Compiler", "run": "gradle -p TitanTunnel assembleDebug --no-daemon"},
+{"name": "Renommer", "run": "cp TitanTunnel/app/build/outputs/apk/debug/app-debug.apk TitanTunnel.apk"},
+{"name": "Publier APK", "env": {"GH_TOKEN": "${{ github.token }}"}, "run": "gh release create v1.1.${{ github.run_number }} TitanTunnel.apk --title TitanTunnel --notes Application"}
+]}}
+}
