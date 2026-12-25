@@ -24,7 +24,13 @@ jobs:
 
       - name: Compiler
         working-directory: extrait/TitanTunnel
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug 2>&1 | tee build.log
+
+      - name: Afficher l'erreur
+        if: failure()
+        run: grep -A30 "What went wrong" extrait/TitanTunnel/build.log
 
       - uses: actions/upload-artifact@v4
         with:
