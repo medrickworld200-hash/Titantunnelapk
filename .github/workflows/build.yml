@@ -1,27 +1,32 @@
-{
-  "name": "Titan Tunnel APK",
-  "on": { "workflow_dispatch": {} },
-  "jobs": {
-    "build": {
-      "runs-on": "ubuntu-latest",
-      "steps": [
-        { "uses": "actions/checkout@v4" },
-        { "uses": "actions/setup-java@v4", "with": { "distribution": "temurin", "java-version": "17" } },
-        { "uses": "gradle/actions/setup-gradle@v4", "with": { "gradle-version": "8.11.1" } },
-        {
-          "name": "Ouvrir le projet",
-          "run": "ls -la\nZIP=$(ls -t *.zip | head -n 1)\nunzip -o -q \"$ZIP\" -d src\nDIR=$(dirname \"$(find src -name settings.gradle | head -n 1)\")\necho \"DIR=$DIR\" >> \"$GITHUB_ENV\""
-        },
-        {
-          "name": "Telecharger libv2ray",
-          "run": "mkdir -p \"$DIR/app/libs\"\ncurl -fL -o \"$DIR/app/libs/libv2ray.aar\" https://github.com/2dust/AndroidLibXrayLite/releases/latest/download/libv2ray.aar"
-        },
-        { "name": "Compiler", "run": "gradle -p \"$DIR\" assembleDebug --stacktrace" },
-        {
-          "uses": "actions/upload-artifact@v4",
-          "with": { "name": "TitanTunnel-APK", "path": "${{ env.DIR }}/app/build/outputs/apk/debug/*.apk" }
-        }
-      ]
-    }
-  }
-}
+name: Build APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extraire le zip
+        run: |
+          zip=$(ls TitanTunnel*.zip | sort -V | tail -n 1)
+          echo "Zip utilisé : $zip"
+          unzip -q -o "$zip" -d extrait
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compiler
+        working-directory: extrait/TitanTunnel
+        run: gradle assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TitanTunnel-debug
+          path: extrait/TitanTunnel/app/build/outputs/apk/debug/*.apk
