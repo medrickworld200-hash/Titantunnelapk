@@ -1,0 +1,37 @@
+name: Build TitanTunnel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract TitanTunnel.zip
+        run: |
+          mkdir -p extracted
+          unzip -q TitanTunnel.zip -d extracted
+          ls -la extracted
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build with Gradle (if present)
+        run: |
+          PROJECT_DIR=$(find extracted -name "gradlew" -printf "%h\n" | head -n 1)
+          if [ -n "$PROJECT_DIR" ]; then
+            cd "$PROJECT_DIR"
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            echo "Aucun gradlew trouvé dans TitanTunnel.zip ; ajustez cette étape selon le contenu de l'archive."
+          fi
